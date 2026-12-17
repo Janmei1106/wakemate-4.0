@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:my_app/api/api_config.dart';
+import 'package:my_app/api/app_http.dart';
 
 enum QuestionnaireLinkKind {
   chineseBaseline,
@@ -120,8 +121,13 @@ class QuestionnaireLinks {
 
   static Future<QuestionnaireLinkSet> fetch() async {
     try {
+      final headers = <String, String>{};
+      applyWebTunnelHeaders(headers);
       final response = await http
-          .get(Uri.parse('${ApiConfig.baseUrl}/questionnaire_links/'))
+          .get(
+            Uri.parse('${ApiConfig.baseUrl}/questionnaire_links/'),
+            headers: headers,
+          )
           .timeout(const Duration(seconds: 4));
 
       if (response.statusCode != 200) {

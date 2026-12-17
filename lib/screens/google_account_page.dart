@@ -1,8 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:my_app/services/auth_service.dart';
 import 'package:my_app/services/google_login_service.dart';
 import 'package:my_app/utils/auth_text.dart';
+import 'package:my_app/utils/line_browser.dart';
 import 'package:my_app/widgets/google_sign_in_button.dart';
+import 'package:my_app/widgets/google_web_sign_in_button.dart';
 
 class GoogleAccountPage extends StatefulWidget {
   const GoogleAccountPage({super.key, this.auth, this.google});
@@ -40,17 +43,29 @@ class _GoogleAccountPageState extends State<GoogleAccountPage> {
   }
 
   Future<void> _link(GoogleLoginConfiguration configuration) async {
-    if (_busy) return;
     if (_password.text.isEmpty) {
       setState(() => _error = 'invalid_current_password');
       return;
     }
+    await _runLink(() => _google.link(configuration, _password.text));
+  }
+
+  Future<void> _linkToken(String idToken) async {
+    if (_password.text.isEmpty) {
+      setState(() => _error = 'invalid_current_password');
+      return;
+    }
+    await _runLink(() => _google.linkWithIdToken(idToken, _password.text));
+  }
+
+  Future<void> _runLink(Future<bool> Function() attempt) async {
+    if (_busy) return;
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      final linked = await _google.link(configuration, _password.text);
+      final linked = await attempt();
       if (mounted && linked) {
         _password.clear();
         setState(() {});
@@ -121,6 +136,19 @@ class _GoogleAccountPageState extends State<GoogleAccountPage> {
                     if (!_auth.passwordLoginAvailable) {
                       return Text(text('password_login_not_available'));
                     }
+                    if (kIsWeb && lineInAppBrowser) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(text('googleLineLink')),
+                          const SizedBox(height: 12),
+                          GoogleSignInButton(
+                            linking: true,
+                            onPressed: openLineExternalBrowser,
+                          ),
+                        ],
+                      );
+                    }
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -151,11 +179,23 @@ class _GoogleAccountPageState extends State<GoogleAccountPage> {
                           ),
                         ),
                         const SizedBox(height: 24),
-                        GoogleSignInButton(
-                          linking: true,
-                          busy: _busy,
-                          onPressed: _busy ? null : () => _link(config),
-                        ),
+                        if (kIsWeb)
+                          WebGoogleSignInButton(
+                            clientId: config.serverClientId!,
+                            linking: true,
+                            enabled: !_busy,
+                            onCredential: _linkToken,
+                            onError: (error) {
+                              if (!mounted) return;
+                              setState(() => _error = error.code);
+                            },
+                          )
+                        else
+                          GoogleSignInButton(
+                            linking: true,
+                            busy: _busy,
+                            onPressed: _busy ? null : () => _link(config),
+                          ),
                       ],
                     );
                   },

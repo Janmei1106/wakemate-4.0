@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:my_app/api/taipei_time.dart';
 import 'package:my_app/services/notification_service.dart';
+import 'package:my_app/widgets/line_reminder_panel.dart';
 
 class NotificationCenterPage extends StatefulWidget {
   const NotificationCenterPage({super.key, this.notifications});
@@ -221,7 +223,17 @@ class _NotificationCenterPageState extends State<NotificationCenterPage>
           ? _text(zh: '已允許', en: 'Allowed', id: 'Diizinkan')
           : _text(zh: '未允許', en: 'Not allowed', id: 'Tidak diizinkan');
 
-  Widget _buildReadiness() => Column(
+  Widget _buildReadiness() {
+    if (kIsWeb) {
+      return Text(
+        _text(
+          zh: '瀏覽器不會發送手機通知。咖啡因提醒請用 Android App。',
+          en: 'This browser does not send phone notifications. Use the Android app for caffeine reminders.',
+          id: 'Peramban ini tidak mengirim notifikasi ponsel. Gunakan aplikasi Android untuk pengingat kafein.',
+        ),
+      );
+    }
+    return Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Text(
@@ -265,7 +277,8 @@ class _NotificationCenterPageState extends State<NotificationCenterPage>
           ),
         ),
     ],
-  );
+    );
+  }
 
   ButtonStyle _diagnosticButtonStyle() => OutlinedButton.styleFrom(
     foregroundColor: _primaryColor,
@@ -511,6 +524,10 @@ class _NotificationCenterPageState extends State<NotificationCenterPage>
                 ],
               ),
               const SizedBox(height: 12),
+              if (kIsWeb)
+                LineReminderPanel(
+                  languageCode: Localizations.localeOf(context).languageCode,
+                ),
               if (_loadError != null)
                 Text(_loadError!, style: const TextStyle(color: Colors.red)),
               Container(

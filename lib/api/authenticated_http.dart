@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as native;
+import 'package:my_app/api/app_http.dart';
 import 'package:my_app/services/auth_service.dart';
 export 'package:http/http.dart' show Client, ClientException, Response;
 
@@ -11,7 +12,7 @@ native.Client authenticatedClient({
 
 class AuthenticatedClient extends native.BaseClient {
   AuthenticatedClient({native.Client? transport, AuthService? auth})
-    : _transport = transport ?? native.Client(),
+    : _transport = transport ?? appHttpClient(),
       _auth = auth ?? AuthService.instance;
   final native.Client _transport;
   final AuthService _auth;

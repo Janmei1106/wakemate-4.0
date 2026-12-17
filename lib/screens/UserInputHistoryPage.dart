@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:my_app/api/api_config.dart';
 import 'package:my_app/api/authenticated_http.dart' as http;
 import 'package:my_app/services/recommendation_invalidation.dart';
 import 'package:my_app/api/day_record_replacement.dart';
@@ -47,7 +48,7 @@ class _UserInputHistoryPageState extends State<UserInputHistoryPage> {
   final Color _backgroundColor = const Color(0xFFF0F2F5);
   final Color _cardColor = Colors.white;
   final Color _textColor = const Color(0xFF424242);
-  final String baseUrl = 'https://wakemate-api-4-0-qtgs.onrender.com';
+  final String baseUrl = ApiConfig.baseUrl;
   static const int _maxSingleCaffeineMg = 500;
   static const int _maxRecordDurationHours = 48;
 

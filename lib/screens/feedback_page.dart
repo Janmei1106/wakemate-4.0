@@ -63,7 +63,11 @@ class _FeedbackPageState extends State<FeedbackPage> {
       final uri = _draft.mailUri;
       final opened =
           await (widget.openEmail?.call(uri) ??
-              launchUrl(uri, mode: LaunchMode.externalApplication));
+              launchUrl(
+                uri,
+                mode: LaunchMode.externalApplication,
+                webOnlyWindowName: '_blank',
+              ));
       if (mounted) {
         setState(() => _status = opened ? 'mailOpened' : 'mailUnavailable');
       }

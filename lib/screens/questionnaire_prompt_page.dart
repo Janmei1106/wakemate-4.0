@@ -105,7 +105,11 @@ class _QuestionnairePromptPageState extends State<QuestionnairePromptPage> {
       return;
     }
 
-    final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    final launched = await launchUrl(
+      uri,
+      mode: LaunchMode.externalApplication,
+      webOnlyWindowName: '_blank',
+    );
 
     if (!mounted) return;
     if (!launched) {
