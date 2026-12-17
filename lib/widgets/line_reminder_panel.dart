@@ -1,19 +1,30 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:my_app/services/auth_service.dart';
 import 'package:my_app/services/line_reminder_service.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:my_app/utils/line_bind_flow.dart';
+import 'package:my_app/utils/line_bind_navigation.dart';
 
 class LineReminderPanel extends StatefulWidget {
-  const LineReminderPanel({super.key, required this.languageCode});
+  const LineReminderPanel({
+    super.key,
+    required this.languageCode,
+    this.service,
+    this.openAuthorize,
+    this.lineBindResult,
+  });
 
   final String languageCode;
+  final LineReminderService? service;
+  final void Function(Uri url)? openAuthorize;
+  final String? lineBindResult;
 
   @override
   State<LineReminderPanel> createState() => _LineReminderPanelState();
 }
 
 class _LineReminderPanelState extends State<LineReminderPanel> {
-  final _service = LineReminderService();
+  late final LineReminderService _service =
+      widget.service ?? LineReminderService();
   LineReminderStatus? _status;
   String? _error;
   bool _busy = false;
@@ -21,7 +32,7 @@ class _LineReminderPanelState extends State<LineReminderPanel> {
   @override
   void initState() {
     super.initState();
-    if (kIsWeb) _load();
+    _load();
   }
 
   String _text({required String zh, required String en, required String id}) {
@@ -44,16 +55,106 @@ class _LineReminderPanelState extends State<LineReminderPanel> {
       if (!mounted) return;
       setState(() {
         _status = status;
-        _error = null;
+        _error = _resultMessage(widget.lineBindResult);
       });
     } catch (_) {
       if (!mounted) return;
-      setState(() => _error = _text(
+      setState(() => _error = _resultMessage(widget.lineBindResult) ??
+          _text(
             zh: '目前無法讀取 LINE 綁定狀態。',
             en: 'LINE binding status is unavailable.',
             id: 'Status pengikatan LINE tidak tersedia.',
           ));
     }
+  }
+
+  String? _resultMessage(String? code) {
+    switch (code) {
+      case 'cancelled':
+        return _text(
+          zh: '已取消 LINE 授權。',
+          en: 'LINE authorization was cancelled.',
+          id: 'Otorisasi LINE dibatalkan.',
+        );
+      case 'expired':
+        return _text(
+          zh: 'LINE 綁定連結已失效，請再試一次。',
+          en: 'The LINE binding link expired. Please try again.',
+          id: 'Tautan pengikatan LINE kedaluwarsa. Coba lagi.',
+        );
+      case 'taken':
+        return _text(
+          zh: '這個 LINE 帳號已綁定其他 WakeMate 帳號。',
+          en: 'This LINE account is already linked to another WakeMate account.',
+          id: 'Akun LINE ini sudah terhubung ke akun WakeMate lain.',
+        );
+      case 'failed':
+        return _text(
+          zh: 'LINE 授權失敗，請再試一次。',
+          en: 'LINE authorization failed. Please try again.',
+          id: 'Otorisasi LINE gagal. Coba lagi.',
+        );
+      default:
+        return null;
+    }
+  }
+
+  String _bindFailure(Object error) {
+    final code = switch (error) {
+      LineBindException(:final code) => code,
+      AuthException(:final code) => code,
+      _ => 'line_bind_failed',
+    };
+    switch (code) {
+      case 'session_expired':
+        return _text(
+          zh: '登入狀態已失效，請重新登入後再綁定。',
+          en: 'Your session expired. Sign in again before linking LINE.',
+          id: 'Sesi berakhir. Masuk lagi sebelum menghubungkan LINE.',
+        );
+      case 'line_not_configured':
+        return _text(
+          zh: 'LINE 綁定尚未設定完成。',
+          en: 'LINE binding is not configured yet.',
+          id: 'Pengikatan LINE belum dikonfigurasi.',
+        );
+      case 'line_redirect_failed':
+        return _text(
+          zh: '無法前往 LINE 授權頁面。',
+          en: 'The LINE authorization page could not be opened.',
+          id: 'Halaman otorisasi LINE tidak dapat dibuka.',
+        );
+      default:
+        return _text(
+          zh: '無法取得 LINE 授權網址。',
+          en: 'The LINE authorization link could not be created.',
+          id: 'Tautan otorisasi LINE tidak dapat dibuat.',
+        );
+    }
+  }
+
+  Future<void> _bind() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final url = await _service.startBind(widget.languageCode);
+      final opener = widget.openAuthorize ?? _openSameTab;
+      opener(url);
+    } catch (error) {
+      if (mounted) setState(() => _error = _bindFailure(error));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _openSameTab(Uri url) {
+    if (lineBindWindowName != '_self' || !isLineAuthorizeUrl(url)) {
+      throw const LineBindException('line_redirect_failed');
+    }
+    redirectSameTab(url.toString());
   }
 
   Future<void> _run(Future<void> Function() action) async {
@@ -77,7 +178,6 @@ class _LineReminderPanelState extends State<LineReminderPanel> {
 
   @override
   Widget build(BuildContext context) {
-    if (!kIsWeb) return const SizedBox.shrink();
     final status = _status;
     return Container(
       width: double.infinity,
@@ -110,17 +210,21 @@ class _LineReminderPanelState extends State<LineReminderPanel> {
             )),
           if (status != null && status.loginConfigured && !status.linked)
             FilledButton(
-              onPressed: _busy
-                  ? null
-                  : () => _run(() async {
-                        final url = await _service.startBind(widget.languageCode);
-                        await launchUrl(url, mode: LaunchMode.externalApplication, webOnlyWindowName: '_blank');
-                      }),
+              onPressed: _busy ? null : _bind,
               style: FilledButton.styleFrom(
                 backgroundColor: const Color(0xFFFFAD24),
                 foregroundColor: const Color(0xFF60371F),
               ),
-              child: Text(_text(zh: '綁定 LINE', en: 'Link LINE', id: 'Hubungkan LINE')),
+              child: _busy
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Color(0xFF60371F),
+                      ),
+                    )
+                  : Text(_text(zh: '綁定 LINE', en: 'Link LINE', id: 'Hubungkan LINE')),
             ),
           if (status != null && status.linked) ...[
             Text(

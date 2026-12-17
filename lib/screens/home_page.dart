@@ -1,16 +1,21 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show appFlavor;
 import 'package:intl/intl.dart';
 import 'package:my_app/api/home_data.dart';
 import 'package:my_app/api/taipei_time.dart';
+import 'package:my_app/config/app_brand.dart';
 import 'package:my_app/config/questionnaire_links.dart';
 import 'package:my_app/gen_l10n/app_localizations.dart';
 import 'package:my_app/services/auth_service.dart';
 import 'package:my_app/services/notification_service.dart';
 import 'package:my_app/services/recommendation_invalidation.dart';
+import 'package:my_app/utils/feedback_text.dart';
+import 'package:my_app/utils/line_bind_flow.dart';
+import 'package:my_app/utils/line_bind_navigation.dart';
 import 'package:my_app/utils/recommendation_deduplication.dart';
 import 'package:my_app/utils/review_text.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -27,8 +32,7 @@ import 'custom_drawer.dart';
 import 'drink_match_page.dart';
 import 'personalSettingsPage.dart';
 import 'feedback_page.dart';
-import 'package:my_app/utils/feedback_text.dart';
-import 'package:my_app/config/app_brand.dart';
+import 'notification_center_page.dart';
 
 class HomePage extends StatefulWidget {
   final String userId, userName, email;
@@ -75,11 +79,27 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _repository = widget.repository ?? HomeRepository();
     _refreshData();
     _loadGuide();
+    _openLineBindResult();
     if (widget.showQuestionnaireReminder) {
       _loadQuestionnaireLinks();
     } else {
       _isLoadingQuestionnaireLinks = false;
     }
+  }
+
+  void _openLineBindResult() {
+    if (!kIsWeb) return;
+    final result = lineBindResult(Uri.base);
+    if (result == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      clearLineBindQuery();
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => NotificationCenterPage(lineBindResult: result),
+        ),
+      );
+    });
   }
 
   @override

@@ -2,6 +2,12 @@ import 'dart:convert';
 
 import 'package:my_app/api/api_config.dart';
 import 'package:my_app/api/authenticated_http.dart' as http;
+import 'package:my_app/utils/line_bind_flow.dart';
+
+class LineBindException implements Exception {
+  const LineBindException(this.code);
+  final String code;
+}
 
 class LineReminderStatus {
   const LineReminderStatus({
@@ -35,11 +41,23 @@ class LineReminderService {
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({'language_code': languageCode}),
     );
+    if (response.statusCode == 401) {
+      throw const LineBindException('session_expired');
+    }
+    if (response.statusCode == 503) {
+      throw const LineBindException('line_not_configured');
+    }
     if (response.statusCode != 200) {
-      throw StateError('line_bind_failed');
+      throw const LineBindException('line_bind_failed');
     }
     final body = jsonDecode(response.body) as Map<String, dynamic>;
-    return Uri.parse(body['authorize_url'] as String);
+    final raw = body['authorize_url'];
+    if (raw is! String) throw const LineBindException('line_redirect_failed');
+    final url = Uri.parse(raw);
+    if (!isLineAuthorizeUrl(url)) {
+      throw const LineBindException('line_redirect_failed');
+    }
+    return url;
   }
 
   Future<void> setEnabled(bool enabled) async {

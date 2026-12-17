@@ -7,8 +7,13 @@ import 'package:my_app/services/notification_service.dart';
 import 'package:my_app/widgets/line_reminder_panel.dart';
 
 class NotificationCenterPage extends StatefulWidget {
-  const NotificationCenterPage({super.key, this.notifications});
+  const NotificationCenterPage({
+    super.key,
+    this.notifications,
+    this.lineBindResult,
+  });
   final NotificationService? notifications;
+  final String? lineBindResult;
 
   @override
   State<NotificationCenterPage> createState() => _NotificationCenterPageState();
@@ -527,6 +532,7 @@ class _NotificationCenterPageState extends State<NotificationCenterPage>
               if (kIsWeb)
                 LineReminderPanel(
                   languageCode: Localizations.localeOf(context).languageCode,
+                  lineBindResult: widget.lineBindResult,
                 ),
               if (_loadError != null)
                 Text(_loadError!, style: const TextStyle(color: Colors.red)),
