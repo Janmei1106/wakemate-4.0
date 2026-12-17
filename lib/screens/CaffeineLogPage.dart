@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:my_app/utils/catalog_labels.dart';
 import 'package:my_app/utils/review_text.dart';
 import 'package:my_app/widgets/taipei_datetime_picker.dart';
+import 'package:my_app/api/api_config.dart';
 import 'package:my_app/api/authenticated_http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:my_app/api/taipei_time.dart';
@@ -84,7 +85,7 @@ class _CaffeineLogPageState extends State<CaffeineLogPage> {
   final TextEditingController drinkNameController = TextEditingController();
   final TextEditingController takingTimeController = TextEditingController();
 
-  final String baseUrl = 'https://wakemate-api-4-0-qtgs.onrender.com';
+  final String baseUrl = ApiConfig.baseUrl;
   static const int _maxSingleCaffeineMg = 500;
 
   static const List<_DrinkType> _drinkTypes = [

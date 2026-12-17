@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
+import 'package:my_app/api/app_http.dart';
 import 'package:my_app/services/auth_service.dart';
 
 class GoogleLoginConfiguration {
@@ -28,6 +29,14 @@ abstract class GoogleIdentityPicker {
   Future<String?> selectAccount(String serverClientId);
 }
 
+/// Phones use the same Google login. Web passes the backend client ID as
+/// the browser client; Android and iOS pass it as the server audience.
+bool googleLoginSupported({
+  required bool web,
+  required TargetPlatform platform,
+}) =>
+    web || platform == TargetPlatform.android || platform == TargetPlatform.iOS;
+
 class NativeGoogleIdentityPicker implements GoogleIdentityPicker {
   static Future<void>? _initializing;
   static String? _clientId;
@@ -39,7 +48,10 @@ class NativeGoogleIdentityPicker implements GoogleIdentityPicker {
       throw const AuthException('google_configuration_changed');
     }
     _clientId = serverClientId;
-    _initializing ??= google.initialize(serverClientId: serverClientId);
+    _initializing ??= google.initialize(
+      clientId: kIsWeb ? serverClientId : null,
+      serverClientId: kIsWeb ? null : serverClientId,
+    );
     try {
       await _initializing;
       if (!google.supportsAuthenticate()) {
@@ -73,11 +85,11 @@ class GoogleLoginService {
     GoogleIdentityPicker? picker,
     bool? supported,
   }) : _auth = auth ?? AuthService.instance,
-       _client = client ?? http.Client(),
+       _client = client ?? appHttpClient(),
        _picker = picker ?? NativeGoogleIdentityPicker(),
        supported =
            supported ??
-           (!kIsWeb && defaultTargetPlatform == TargetPlatform.android);
+           googleLoginSupported(web: kIsWeb, platform: defaultTargetPlatform);
 
   static final instance = GoogleLoginService();
   final AuthService _auth;
@@ -104,14 +116,20 @@ class GoogleLoginService {
   Future<bool> link(GoogleLoginConfiguration config, String password) =>
       _select(config, (token) => _auth.linkGoogleToken(token, password));
 
+  /// Completes a sign-in that the browser Google button already authorized.
+  Future<bool> signInWithIdToken(String idToken) =>
+      _acceptToken(idToken, _auth.loginWithGoogleToken);
+
+  /// Completes account linking that the browser Google button already authorized.
+  Future<bool> linkWithIdToken(String idToken, String password) =>
+      _acceptToken(idToken, (token) => _auth.linkGoogleToken(token, password));
+
   Future<bool> _select(
     GoogleLoginConfiguration config,
     Future<void> Function(String) accept,
   ) async {
-    if (!supported) throw const AuthException('google_platform_unavailable');
     if (!config.enabled) throw const AuthException('google_not_configured');
-    if (_busy) throw const AuthException('auth_flow_in_progress');
-    _busy = true;
+    _claimFlow();
     try {
       final token = await _picker.selectAccount(config.serverClientId!);
       if (token == null) return false;
@@ -120,5 +138,25 @@ class GoogleLoginService {
     } finally {
       _busy = false;
     }
+  }
+
+  Future<bool> _acceptToken(
+    String idToken,
+    Future<void> Function(String) accept,
+  ) async {
+    if (idToken.isEmpty) throw const AuthException('invalid_google_token');
+    _claimFlow();
+    try {
+      await accept(idToken);
+      return true;
+    } finally {
+      _busy = false;
+    }
+  }
+
+  void _claimFlow() {
+    if (!supported) throw const AuthException('google_platform_unavailable');
+    if (_busy) throw const AuthException('auth_flow_in_progress');
+    _busy = true;
   }
 }

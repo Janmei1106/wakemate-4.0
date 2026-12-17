@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:my_app/gen_l10n/app_localizations.dart';
 import 'package:my_app/providers/locale_provider.dart';
@@ -40,11 +41,17 @@ class MyApp extends StatelessWidget {
                 key: ValueKey(AuthService.instance.generation),
                 title: 'WakeMate',
                 debugShowCheckedModeBanner: false,
-                theme: ThemeData(
+                  theme: ThemeData(
                   primaryColor: const Color(0xFF1F3D5B),
                   colorScheme: ColorScheme.fromSwatch(
                     primarySwatch: Colors.blue,
-                  ).copyWith(secondary: const Color(0xFF5E91B3)),
+                  ).copyWith(
+                    secondary: const Color(0xFF5E91B3),
+                    // fromSwatch leaves outline unset, so it falls back to
+                    // onBackground. That is white for Colors.blue and makes
+                    // unfocused outline fields disappear on a white card.
+                    outline: const Color(0xFF5C7384),
+                  ),
                   visualDensity: VisualDensity.adaptivePlatformDensity,
                 ),
                 locale: provider.locale,
@@ -52,13 +59,19 @@ class MyApp extends StatelessWidget {
                 supportedLocales: AppLocalizations.supportedLocales,
                 builder: (context, child) {
                   final mediaQuery = MediaQuery.of(context);
+                  final reservePhoneNavigation =
+                      !kIsWeb &&
+                      (defaultTargetPlatform == TargetPlatform.android ||
+                          defaultTargetPlatform == TargetPlatform.iOS);
                   final bottomReserve =
                       mediaQuery.viewInsets.bottom > 0
                           ? mediaQuery.padding.bottom
-                          : math.max(
-                            mediaQuery.padding.bottom,
-                            _minimumBottomReservedSpace,
-                          );
+                          : (reservePhoneNavigation
+                              ? math.max(
+                                mediaQuery.padding.bottom,
+                                _minimumBottomReservedSpace,
+                              )
+                              : mediaQuery.padding.bottom);
 
                   return MediaQuery(
                     data: mediaQuery.copyWith(

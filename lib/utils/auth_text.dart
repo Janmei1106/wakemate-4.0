@@ -62,9 +62,19 @@ String authText(String key, String language) {
       'Pengaturan login Google berubah. Tutup dan buka kembali WakeMate.',
     ],
     'google_platform_unavailable': [
-      '目前僅 Android App 支援 Google 登入。',
-      'Google sign-in is currently available in the Android app only.',
-      'Login Google saat ini hanya tersedia di aplikasi Android.',
+      '這個裝置無法使用 Google 登入，請改用帳密登入。',
+      'Google sign-in is not available on this device. Use your email and password.',
+      'Login Google tidak tersedia di perangkat ini. Gunakan email dan kata sandi.',
+    ],
+    'googleLineBrowser': [
+      'LINE 內請用上方的帳號密碼登入。Google 登入需要改在外部瀏覽器開啟。',
+      'Inside LINE, use the email and password above. Google sign-in has to open in an external browser.',
+      'Di dalam LINE, gunakan email dan kata sandi di atas. Login Google harus dibuka di browser eksternal.',
+    ],
+    'googleLineLink': [
+      'LINE 內無法綁定 Google。請在外部瀏覽器開啟 WakeMate，用帳密登入後再綁定。',
+      'Google cannot be linked inside LINE. Open WakeMate in an external browser, sign in with your password, then link Google.',
+      'Google tidak dapat dihubungkan di dalam LINE. Buka WakeMate di browser eksternal, masuk dengan kata sandi, lalu hubungkan Google.',
     ],
     'google_services_unavailable': [
       '手機的 Google 登入服務無法使用，請確認 Google Play 服務已安裝並更新，或使用帳密登入。',

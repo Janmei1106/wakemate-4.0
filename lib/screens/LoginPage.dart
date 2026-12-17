@@ -1,9 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:my_app/services/auth_service.dart';
 import 'package:my_app/utils/auth_text.dart';
 import 'package:my_app/config/app_brand.dart';
 import 'package:my_app/services/google_login_service.dart';
+import 'package:my_app/utils/line_browser.dart';
 import 'package:my_app/widgets/google_sign_in_button.dart';
+import 'package:my_app/widgets/google_web_sign_in_button.dart';
 import 'RegisterPage.dart';
 import 'package:my_app/gen_l10n/app_localizations.dart';
 
@@ -34,10 +37,18 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _loginGoogle(GoogleLoginConfiguration configuration) async {
+    await _runGoogle(() => _google.signIn(configuration));
+  }
+
+  Future<void> _loginGoogleToken(String idToken) async {
+    await _runGoogle(() => _google.signInWithIdToken(idToken));
+  }
+
+  Future<void> _runGoogle(Future<bool> Function() attempt) async {
     if (isLoading) return;
     setState(() => isLoading = true);
     try {
-      await _google.signIn(configuration);
+      await attempt();
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -71,6 +82,47 @@ class _LoginPageState extends State<LoginPage> {
     emailController.dispose();
     passwordController.dispose();
     super.dispose();
+  }
+
+  void _showGoogleError(AuthException error) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          authText(error.code, Localizations.localeOf(context).languageCode),
+        ),
+      ),
+    );
+  }
+
+  Widget _googleEntry(GoogleLoginConfiguration configuration) {
+    if (kIsWeb && lineInAppBrowser) {
+      return Column(
+        children: [
+          Text(
+            authText(
+              'googleLineBrowser',
+              Localizations.localeOf(context).languageCode,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 12),
+          GoogleSignInButton(onPressed: openLineExternalBrowser),
+        ],
+      );
+    }
+    if (kIsWeb) {
+      return WebGoogleSignInButton(
+        clientId: configuration.serverClientId!,
+        enabled: !isLoading,
+        onCredential: _loginGoogleToken,
+        onError: _showGoogleError,
+      );
+    }
+    return GoogleSignInButton(
+      busy: isLoading,
+      onPressed: isLoading ? null : () => _loginGoogle(configuration),
+    );
   }
 
   Future<void> _loginUser() async {
@@ -284,13 +336,7 @@ class _LoginPageState extends State<LoginPage> {
                             }
                             return Padding(
                               padding: const EdgeInsets.only(bottom: 12),
-                              child: GoogleSignInButton(
-                                busy: isLoading,
-                                onPressed:
-                                    isLoading
-                                        ? null
-                                        : () => _loginGoogle(configuration),
-                              ),
+                              child: _googleEntry(configuration),
                             );
                           },
                         ),
@@ -382,6 +428,13 @@ class _LoginPageState extends State<LoginPage> {
           borderRadius: BorderRadius.circular(15.0),
           borderSide: BorderSide(
             color: _primaryColor.withOpacity(0.3),
+            width: 1.0,
+          ),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(15.0),
+          borderSide: BorderSide(
+            color: _primaryColor.withOpacity(0.45),
             width: 1.0,
           ),
         ),

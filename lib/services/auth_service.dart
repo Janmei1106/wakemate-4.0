@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:my_app/api/api_config.dart';
+import 'package:my_app/api/app_http.dart';
 import 'package:my_app/services/notification_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -35,7 +36,7 @@ class AuthException implements Exception {
 
 class AuthService extends ChangeNotifier {
   AuthService({http.Client? client, SessionStore? store, Uri? baseUri})
-    : _client = client ?? http.Client(),
+    : _client = client ?? appHttpClient(),
       _store = store ?? SecureSessionStore(),
       baseUri = baseUri ?? Uri.parse(ApiConfig.baseUrl);
 

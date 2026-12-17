@@ -5,12 +5,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:my_app/api/api_config.dart';
 import 'package:my_app/gen_l10n/app_localizations.dart';
 import 'package:my_app/screens/LoginPage.dart';
 import 'package:my_app/screens/google_account_page.dart';
 import 'package:my_app/services/auth_service.dart';
 import 'package:my_app/services/google_login_service.dart';
 import 'package:my_app/utils/auth_text.dart';
+import 'package:my_app/utils/line_in_app.dart';
 import 'package:my_app/widgets/google_sign_in_button.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -66,6 +68,70 @@ void main() {
     store = fixtures.MemorySessionStore();
     picker = FakePicker();
   });
+
+  test('public Worker host loads Google config from the same origin', () {
+    expect(
+      ApiConfig.usesSameOriginHost('wakemate.wakemateok.workers.dev'),
+      isTrue,
+    );
+    expect(ApiConfig.usesSameOriginHost('localhost'), isFalse);
+    expect(ApiConfig.usesSameOriginHost('127.0.0.1'), isFalse);
+  });
+
+  test('LINE keeps password login and sends Google to an external browser', () {
+    const safari =
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Version/17.0 Mobile/15E148 Safari/604.1';
+    const lineIos =
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Line/14.0.0';
+    const lineAndroid =
+        'Mozilla/5.0 (Linux; Android 14) Chrome/120.0.0.0 Mobile Safari/537.36 Line/14.0.0 LIFF';
+    expect(lineInAppUserAgent(safari), isFalse);
+    expect(lineInAppUserAgent(lineIos), isTrue);
+    expect(lineInAppUserAgent(lineAndroid), isTrue);
+    final page = Uri.parse('https://wakemate.wakemateok.workers.dev/#/');
+    final ios = externalBrowserTarget(page, lineIos);
+    expect(ios.scheme, 'https');
+    expect(ios.host, 'wakemate.wakemateok.workers.dev');
+    expect(ios.queryParameters['openExternalBrowser'], '1');
+    final android = externalBrowserTarget(page, lineAndroid);
+    expect(android.scheme, 'intent');
+    expect(android.toString(), contains('scheme=https'));
+    expect(android.toString(), contains('package=com.android.chrome'));
+    expect(android.toString(), contains('wakemate.wakemateok.workers.dev'));
+  });
+
+  test('iPhone, Android, and the browser share Google login', () {
+    expect(
+      googleLoginSupported(web: false, platform: TargetPlatform.android),
+      isTrue,
+    );
+    expect(
+      googleLoginSupported(web: false, platform: TargetPlatform.iOS),
+      isTrue,
+    );
+    expect(
+      googleLoginSupported(web: true, platform: TargetPlatform.iOS),
+      isTrue,
+    );
+    expect(
+      googleLoginSupported(web: false, platform: TargetPlatform.windows),
+      isFalse,
+    );
+  });
+
+  test(
+    'browser credential is exchanged without opening the native picker',
+    () async {
+      prepare((request) {
+        expect(request.url.path, '/auth/google/login');
+        expect(jsonDecode(request.body), {'id_token': 'browser-google-token'});
+        return response(fixtures.pair());
+      });
+      expect(await google.signInWithIdToken('browser-google-token'), isTrue);
+      expect(picker.calls, 0);
+      expect(auth.userId, 'user-one');
+    },
+  );
 
   test('only explicit valid server configuration enables Google', () {
     for (final value in [

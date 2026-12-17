@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:my_app/api/authenticated_http.dart' as http;
 import 'dart:convert';
 import 'package:my_app/api/api_config.dart';
+import 'package:my_app/api/app_http.dart';
 import 'package:my_app/gen_l10n/app_localizations.dart';
 import 'package:my_app/services/recommendation_invalidation.dart';
 import 'package:my_app/utils/review_text.dart';
@@ -709,16 +710,14 @@ class _AlertnessTestPageState extends State<AlertnessTestPage> {
       'device': _deviceLabel,
       'test_at': _completedAt!.toIso8601String(),
     });
+    final headers = {'Content-Type': 'application/json'};
+    applyWebTunnelHeaders(headers);
     final res = await (widget.client?.post(
               url,
-              headers: {'Content-Type': 'application/json'},
+              headers: headers,
               body: body,
             ) ??
-            http.post(
-              url,
-              headers: {'Content-Type': 'application/json'},
-              body: body,
-            ))
+            http.post(url, headers: headers, body: body))
         .timeout(_requestTimeout);
 
     if (res.statusCode != 200 && res.statusCode != 201) {

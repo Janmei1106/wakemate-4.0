@@ -1,6 +1,7 @@
 import 'package:my_app/widgets/taipei_datetime_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:my_app/api/api_config.dart';
 import 'package:my_app/api/day_record_replacement.dart';
 import 'package:my_app/api/taipei_time.dart';
 import 'package:my_app/gen_l10n/app_localizations.dart';
@@ -26,7 +27,7 @@ class _ActualSleepTimePageState extends State<ActualSleepTimePage> {
   final TextEditingController sleepStartController = TextEditingController();
   final TextEditingController sleepEndController = TextEditingController();
 
-  final String baseUrl = 'https://wakemate-api-4-0-qtgs.onrender.com';
+  final String baseUrl = ApiConfig.baseUrl;
   final Color _primaryColor = const Color(0xFF4B6B7A);
   final Color _accentColor = const Color(0xFF8BB9A1);
   final Color _bgLight = const Color(0xFFF9F9F7);

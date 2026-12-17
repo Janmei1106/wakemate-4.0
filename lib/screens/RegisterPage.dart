@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'dart:async';
+import 'package:my_app/api/api_config.dart';
+import 'package:my_app/api/app_http.dart';
 import 'package:my_app/utils/auth_text.dart';
 import 'package:my_app/utils/password_policy.dart';
 import 'package:my_app/gen_l10n/app_localizations.dart';
@@ -23,7 +25,7 @@ class _RegisterPageState extends State<RegisterPage> {
   final passwordController = TextEditingController();
 
   // API 的基本網址
-  final String baseUrl = 'https://wakemate-api-4-0-qtgs.onrender.com';
+  final String baseUrl = ApiConfig.baseUrl;
 
   // 一個布林值，用來追蹤非同步操作是否正在進行
   bool isLoading = false;
@@ -71,6 +73,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
     try {
       final headers = {'Content-Type': 'application/json'};
+      applyWebTunnelHeaders(headers);
       final body = jsonEncode({
         "email": email,
         "password": password,
@@ -190,6 +193,11 @@ class _RegisterPageState extends State<RegisterPage> {
                         labelStyle: TextStyle(color: _textColor),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12.0),
+                          borderSide: BorderSide(color: _primaryColor),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12.0),
+                          borderSide: BorderSide(color: _primaryColor),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -206,6 +214,11 @@ class _RegisterPageState extends State<RegisterPage> {
                         labelStyle: TextStyle(color: _textColor),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12.0),
+                          borderSide: BorderSide(color: _primaryColor),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12.0),
+                          borderSide: BorderSide(color: _primaryColor),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -223,6 +236,11 @@ class _RegisterPageState extends State<RegisterPage> {
                         labelStyle: TextStyle(color: _textColor),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12.0),
+                          borderSide: BorderSide(color: _primaryColor),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12.0),
+                          borderSide: BorderSide(color: _primaryColor),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
